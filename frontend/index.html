@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Text Summarizer</title>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.3/full/pyodide.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f8fc;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 840px;
+      margin: 40px auto;
+      padding: 24px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+    }
+    h1 {
+      margin-top: 0;
+      color: #111827;
+    }
+    label {
+      display: block;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    textarea,
+    select,
+    button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid #d1d5db;
+      font-size: 1rem;
+    }
+    textarea {
+      min-height: 220px;
+      resize: vertical;
+    }
+    button {
+      margin-top: 16px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    pre {
+      background: #f3f4f6;
+      border-radius: 12px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      padding: 18px;
+      min-height: 140px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Text Summarizer</h1>
+    <p>Paste long text below and click Summarize. The backend will return a compact summary.</p>
+    <form id="summarizer-form">
+      <label for="input_text">Input Text</label>
+      <textarea id="input_text" placeholder="Enter your text here..."></textarea>
+      <label for="max_sentences">Maximum sentences in summary</label>
+      <select id="max_sentences">
+        <option value="1">1 sentence</option>
+        <option value="2">2 sentences</option>
+        <option value="3" selected>3 sentences</option>
+        <option value="4">4 sentences</option>
+        <option value="5">5 sentences</option>
+      </select>
+      <button type="button" id="summarize-button">Summarize</button>
+    </form>
+    <div id="status" style="margin-top:12px; color:#4b5563; font-size:0.95rem;">Loading Python runtime...</div>
+
+    <h2>Summary</h2>
+    <pre id="summary">Your summary will appear here.</pre>
+  </div>
+
+  <script>
+const statusElement = document.getElementById('status');
+const summaryElement = document.getElementById('summary');
+const inputElement = document.getElementById('input_text');
+const selectElement = document.getElementById('max_sentences');
+const buttonElement = document.getElementById('summarize-button');
+
+async function summarizeText() {
+  const text = inputElement.value.trim();
+  if (!text) {
+    summaryElement.textContent = 'Please enter text to summarize.';
+    return;
+  }
+
+  statusElement.textContent = 'Summarizing...';
+  summaryElement.textContent = '';
+
+  try {
+    const response = await fetch('/summarize', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        text,
+        max_sentences: Number(selectElement.value)
+      })
+    });
+
+    const data = await response.json();
+    if (response.ok) {
+      summaryElement.textContent = data.summary || 'No summary returned.';
+    } else {
+      summaryElement.textContent = data.error || 'An error occurred.';
+    }
+  } catch (error) {
+    summaryElement.textContent = `Request failed: ${error}`;
+  } finally {
+    statusElement.textContent = 'Ready to summarize.';
+  }
+}
+
+buttonElement.addEventListener('click', summarizeText);
+
+async function initPyodideRuntime() {
+  try {
+    await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.3/full/' });
+    statusElement.textContent = 'Ready to summarize.';
+  } catch (error) {
+    console.warn('Pyodide failed to load:', error);
+    statusElement.textContent = 'Ready to summarize (Python runtime unavailable).';
+  }
+}
+
+initPyodideRuntime();
+  </script>
+</body>
+</html>
